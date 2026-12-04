@@ -24,7 +24,7 @@ jobs:
         run: pip install requests
 
       - name: Listeyi olustur
-        run: python fetch_sinezy.py
+        run: python sinezy.py
 
       - name: Degisiklikleri repoya gonder
         run: |
