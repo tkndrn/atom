@@ -204,7 +204,7 @@ def main():
 
         print(f"[{group_label}] {cat_count} film eklendi.")
 
-    out_path = "playlists/sinezy_tum_kategoriler.m3u"
+    out_path = "playlists/sinezy.m3u"
     lines = ["#EXTM3U"]
 
     for item in entries:
