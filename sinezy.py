@@ -6,6 +6,7 @@ import requests
 
 BASE_URL = "https://sinezy.si"
 WORKER_PLAY_BASE = "https://film.tekinduran77.workers.dev/play?url="
+ONLY_TURKISH_DUB = True
 
 HEADERS = {
     "User-Agent": (
@@ -46,6 +47,13 @@ CATEGORIES = [
     ("Yeni Filmler", "en-yeni-filmler", 1, 3),
 ]
 
+# Kart HTML'sinde Türk bayrağı / Türkçe seslendirme rozetini yakalayan desenler
+TURKISH_FLAG_PATTERNS = (
+    r"""(?:class|id|data-lang|data-dil|data-dub|alt|title|aria-label|src|href)=["'][^"']*(?:flag[-_]?tr|tr[-_]?flag|bayrak|turkish|turkce|türkçe|dublaj)[^"']*["']""",
+    r"""/(?:flags?|bayrak|dil|lang)/[^"'\s>]*\btr\b[^"'\s>]*\.(?:png|jpg|jpeg|webp|svg)""",
+    r"""\b(?:türkçe\s*dublaj|turkce\s*dublaj|tr\s*dublaj|türkçe\s*seslendirme|turkce\s*seslendirme)\b""",
+)
+
 
 def build_listing_url(slug: str, page: int) -> str:
     clean_slug = (slug or "").strip("/")
@@ -67,12 +75,59 @@ def fetch_html(session: requests.Session, url: str) -> str:
     return resp.text
 
 
-def extract_movie_links(html: str):
+def get_card_snippet(html: str, start_idx: int, end_idx: int) -> str:
+    """Bağlantının bulunduğu film kartı bloğunu (veya dar bağlamını) çıkarır."""
+    left_window = html[max(0, start_idx - 1500) : start_idx]
+    right_window = html[end_idx : min(len(html), end_idx + 1500)]
+
+    card_open_markers = list(
+        re.finditer(
+            r"""<(?:div|article|li|figure)\b[^>]*class=["'][^"']*(?:film|movie|card|item|post|box|poster|grid)[^"']*["'][^>]*>""",
+            left_window,
+            flags=re.IGNORECASE,
+        )
+    )
+    snippet_start = (
+        max(0, start_idx - 1500) + card_open_markers[-1].start()
+        if card_open_markers
+        else max(0, start_idx - 900)
+    )
+
+    close_match = re.search(r"""</(?:div|article|li|figure)>""", right_window, flags=re.IGNORECASE)
+    snippet_end = (
+        end_idx + close_match.end()
+        if close_match
+        else min(len(html), end_idx + 900)
+    )
+
+    return html[snippet_start:snippet_end]
+
+
+def has_turkish_flag(card_html: str) -> bool:
+    """Kart içinde Türk bayrağı / seslendirme rozeti olup olmadığını kontrol eder."""
+    if not card_html:
+        return False
+
+    for pat in TURKISH_FLAG_PATTERNS:
+        if re.search(pat, card_html, flags=re.IGNORECASE):
+            return True
+
+    # Sadece CC ibaresi varsa ve bayrak/dil işareti yoksa dublaj sayma
+    stripped = re.sub(r"<[^>]+>", " ", card_html)
+    stripped_clean = re.sub(r"\s+", " ", stripped).strip().lower()
+    if re.search(r"\b(?:tr|türkçe|turkce)\b", stripped_clean):
+        return True
+
+    return False
+
+
+def extract_movie_links(html: str, only_tr_dub: bool = True):
     origin_host = urlparse(BASE_URL).hostname
     seen = set()
     movies = []
 
-    for raw_href in re.findall(r"""href=["']([^"']+)["']""", html, flags=re.IGNORECASE):
+    for match in re.finditer(r"""href=["']([^"']+)["']""", html, flags=re.IGNORECASE):
+        raw_href = match.group(1)
         raw = raw_href.replace("&amp;", "&").strip()
         if not raw or raw.startswith(("#", "javascript:", "mailto:")):
             continue
@@ -104,11 +159,17 @@ def extract_movie_links(html: str):
             continue
 
         clean_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/") + "/"
-        if clean_url not in seen:
-            seen.add(clean_url)
-            slug = parsed.path.strip("/")
-            title = " ".join(w.capitalize() for w in slug.split("-") if w) or slug
-            movies.append({"title": title, "url": clean_url})
+        if clean_url in seen:
+            continue
+
+        card_html = get_card_snippet(html, match.start(), match.end())
+        if only_tr_dub and not has_turkish_flag(card_html):
+            continue
+
+        seen.add(clean_url)
+        slug = parsed.path.strip("/")
+        title = " ".join(w.capitalize() for w in slug.split("-") if w) or slug
+        movies.append({"title": title, "url": clean_url})
 
     return movies
 
@@ -124,14 +185,14 @@ def main():
             listing_url = build_listing_url(slug, page)
             try:
                 html = fetch_html(session, listing_url)
-                found = extract_movie_links(html)
+                found = extract_movie_links(html, only_tr_dub=ONLY_TURKISH_DUB)
                 if not found and page > 1:
                     break
                 for m in found:
                     entries.append(
                         {
                             "title": m["title"],
-                            "group": group_label,
+                            "group": f"{group_label} [TR]" if ONLY_TURKISH_DUB else group_label,
                             "movie_url": m["url"],
                         }
                     )
