@@ -1,2 +1,3 @@
 Sinema|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/sinema.m3u
+Film| |https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/filmuygulama.m3u
 Sinezy|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/sinezy_tum_kategoriler.m3u
