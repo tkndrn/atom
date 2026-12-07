@@ -1,4 +1,4 @@
 Sinema|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/sinema.m3u
 Sinezy|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/sinezy_tum_kategoriler.m3u
 Dizi  |https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/dizi.m3u
-Korku |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/korku_15_mo.m3u
+Film İzle |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/korku_15_mo.m3u
