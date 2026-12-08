@@ -1,4 +1,3 @@
-Sinema 1|https://raw.githubusercontent.com/GitLatte/patr0n/refs/heads/site/lists/power-sinema.m3u
 Sinema|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/sinema.m3u
 Sinezy|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/sinezy_tum_kategoriler.m3u
 Dizi  |https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/dizi.m3u
