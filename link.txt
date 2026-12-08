@@ -1,4 +1,4 @@
-Hd online |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/Hdonlineizle.m3u
+Hd online |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/HDOnline%C4%B0zle.m3u
 Film İzle |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/korku_15_mo.m3u
 Sinezy|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/sinezy_tum_kategoriler.m3u
 Diziler|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/Diziler.m3u
