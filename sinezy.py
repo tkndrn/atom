@@ -4,9 +4,13 @@ from urllib.parse import quote, urljoin, urlparse
 
 import requests
 
-BASE_URL = "https://sinezy.si"
+BASE_URL = "https://lovefilmizle.net"
+TURKCE_DUBLaj_PATH = "/turkce-dublaj/"
+START_PAGE = 1
+END_PAGE = 115
+ALLOWED_YEARS = {"2026", "2025", "2024"}
+
 WORKER_PLAY_BASE = "https://film.tekinduran77.workers.dev/play?url="
-ONLY_TURKISH_DUB = True
 
 HEADERS = {
     "User-Agent": (
@@ -20,6 +24,7 @@ HEADERS = {
 
 SKIP_PATHS = {
     "/",
+    "/turkce-dublaj/",
     "/bize-yazin/",
     "/iletisim/",
     "/yorumlar/",
@@ -32,36 +37,12 @@ SKIP_PATHS = {
     "/feed/",
 }
 
-CATEGORIES = [
-    ("Aksiyon", "aksiyon-filmleri", 1, 5),
-    ("Gerilim", "gerilim-filmleri", 1, 5),
-    ("Komedi", "komedi-filmleri", 1, 5),
-    ("Macera", "macera-filmleri", 1, 5),
-    ("Romantik", "romantik-film", 1, 5),
-    ("Bilim Kurgu", "bilim-kurgu-filmleri", 1, 5),
-    ("Dram", "dram-filmleri", 1, 5),
-    ("Gizem", "gizem-filmleri", 1, 5),
-    ("Korku", "korku-filmleri", 1, 24),
-    ("Savaş", "savas-filmleri", 1, 5),
-    ("Suç", "suc-filmleri", 1, 5),
-    ("Yeni Filmler", "en-yeni-filmler", 1, 3),
-]
 
-# Kart HTML'sinde Türk bayrağı / Türkçe seslendirme rozetini yakalayan desenler
-TURKISH_FLAG_PATTERNS = (
-    r"""(?:class|id|data-lang|data-dil|data-dub|alt|title|aria-label|src|href)=["'][^"']*(?:flag[-_]?tr|tr[-_]?flag|bayrak|turkish|turkce|türkçe|dublaj)[^"']*["']""",
-    r"""/(?:flags?|bayrak|dil|lang)/[^"'\s>]*\btr\b[^"'\s>]*\.(?:png|jpg|jpeg|webp|svg)""",
-    r"""\b(?:türkçe\s*dublaj|turkce\s*dublaj|tr\s*dublaj|türkçe\s*seslendirme|turkce\s*seslendirme)\b""",
-)
-
-
-def build_listing_url(slug: str, page: int) -> str:
-    clean_slug = (slug or "").strip("/")
-    if not clean_slug:
-        return f"{BASE_URL}/page/{page}/" if page > 1 else f"{BASE_URL}/"
-    if page > 1:
-        return f"{BASE_URL}/izle/{clean_slug}/page/{page}/"
-    return f"{BASE_URL}/izle/{clean_slug}/"
+def build_listing_url(page: int) -> str:
+    base_list = f"{BASE_URL}{TURKCE_DUBLaj_PATH.strip('/')}/"
+    if page <= 1:
+        return base_list
+    return f"{base_list}page/{page}/"
 
 
 def fetch_html(session: requests.Session, url: str) -> str:
@@ -76,7 +57,7 @@ def fetch_html(session: requests.Session, url: str) -> str:
 
 
 def get_card_snippet(html: str, start_idx: int, end_idx: int) -> str:
-    """Bağlantının bulunduğu film kartı bloğunu (veya dar bağlamını) çıkarır."""
+    """Baglantinin bulundugu film karti blogunu cikarir."""
     left_window = html[max(0, start_idx - 1500) : start_idx]
     right_window = html[end_idx : min(len(html), end_idx + 1500)]
 
@@ -103,25 +84,32 @@ def get_card_snippet(html: str, start_idx: int, end_idx: int) -> str:
     return html[snippet_start:snippet_end]
 
 
-def has_turkish_flag(card_html: str) -> bool:
-    """Kart içinde Türk bayrağı / seslendirme rozeti olup olmadığını kontrol eder."""
-    if not card_html:
-        return False
+def extract_year(url_path: str, card_html: str) -> str:
+    """Film yilini (2026 / 2025 / 2024) kart metni veya URL/basliktan yakalar."""
+    stripped = re.sub(r"<[^>]+>", " ", card_html or "")
+    stripped_clean = re.sub(r"\s+", " ", stripped).strip()
 
-    for pat in TURKISH_FLAG_PATTERNS:
-        if re.search(pat, card_html, flags=re.IGNORECASE):
-            return True
+    # Kart icinde bagimsiz 2024-2026 yili ara
+    for m in re.finditer(r"\b(2026|2025|2024)\b", stripped_clean):
+        return m.group(1)
 
-    # Sadece CC ibaresi varsa ve bayrak/dil işareti yoksa dublaj sayma
-    stripped = re.sub(r"<[^>]+>", " ", card_html)
-    stripped_clean = re.sub(r"\s+", " ", stripped).strip().lower()
-    if re.search(r"\b(?:tr|türkçe|turkce)\b", stripped_clean):
-        return True
+    # URL veya slug icinde yil ara
+    for m in re.finditer(r"(?:^|[-_/])(2026|2025|2024)(?:$|[-_/])", url_path or ""):
+        return m.group(1)
 
-    return False
+    return ""
 
 
-def extract_movie_links(html: str, only_tr_dub: bool = True):
+def format_title_with_year(slug: str, card_html: str, year: str) -> str:
+    clean_slug = re.sub(r"-(?:izle|full-hd|turkce-dublaj|altyazili)(?:-\d+)?$", "", slug, flags=re.IGNORECASE)
+    words = [w for w in clean_slug.split("-") if w and not re.fullmatch(r"202[4-6]", w)]
+    title = " ".join(w.capitalize() for w in words) or slug
+    if year and f"({year})" not in title:
+        title = f"{title} ({year})"
+    return title
+
+
+def extract_movie_links(html: str):
     origin_host = urlparse(BASE_URL).hostname
     seen = set()
     movies = []
@@ -152,6 +140,8 @@ def extract_movie_links(html: str, only_tr_dub: bool = True):
                     "/etiket/",
                     "/oyuncu/",
                     "/yonetmen/",
+                    "/turkce-dublaj/page/",
+                    "/turkce-altyazi/",
                 )
             )
             or re.search(r"\.(webp|jpg|jpeg|png|gif|css|js|ico|svg|xml|json|woff2?|ttf)$", lower)
@@ -163,13 +153,14 @@ def extract_movie_links(html: str, only_tr_dub: bool = True):
             continue
 
         card_html = get_card_snippet(html, match.start(), match.end())
-        if only_tr_dub and not has_turkish_flag(card_html):
+        year = extract_year(lower, card_html)
+        if year not in ALLOWED_YEARS:
             continue
 
         seen.add(clean_url)
         slug = parsed.path.strip("/")
-        title = " ".join(w.capitalize() for w in slug.split("-") if w) or slug
-        movies.append({"title": title, "url": clean_url})
+        title = format_title_with_year(slug, card_html, year)
+        movies.append({"title": title, "year": year, "url": clean_url})
 
     return movies
 
@@ -178,33 +169,38 @@ def main():
     os.makedirs("playlists", exist_ok=True)
     session = requests.Session()
     entries = []
+    seen_urls = set()
 
-    for group_label, slug, start_page, end_page in CATEGORIES:
-        cat_count = 0
-        for page in range(start_page, end_page + 1):
-            listing_url = build_listing_url(slug, page)
-            try:
-                html = fetch_html(session, listing_url)
-                found = extract_movie_links(html, only_tr_dub=ONLY_TURKISH_DUB)
-                if not found and page > 1:
-                    break
-                for m in found:
-                    entries.append(
-                        {
-                            "title": m["title"],
-                            "group": f"{group_label} [TR]" if ONLY_TURKISH_DUB else group_label,
-                            "movie_url": m["url"],
-                        }
-                    )
-                    cat_count += 1
-            except Exception as exc:
-                print(f"[{group_label} - Sayfa {page}] Atlandı: {exc}")
-                if page > 1:
-                    break
+    for page in range(START_PAGE, END_PAGE + 1):
+        listing_url = build_listing_url(page)
+        try:
+            html = fetch_html(session, listing_url)
+            found = extract_movie_links(html)
+            if not found and page > 1:
+                print(f"[Sayfa {page}] Icerik bulunamadi, tarama sonlandiriliyor.")
+                break
 
-        print(f"[{group_label}] {cat_count} film eklendi.")
+            page_added = 0
+            for m in found:
+                if m["url"] in seen_urls:
+                    continue
+                seen_urls.add(m["url"])
+                entries.append(
+                    {
+                        "title": m["title"],
+                        "group": f"Turkce Dublaj {m['year']}",
+                        "movie_url": m["url"],
+                    }
+                )
+                page_added += 1
 
-    out_path = "playlists/sinezy_tum_kategoriler.m3u"
+            print(f"[Sayfa {page}/{END_PAGE}] {page_added} film eklendi (Toplam: {len(entries)}).")
+        except Exception as exc:
+            print(f"[Sayfa {page}/{END_PAGE}] Atlandi: {exc}")
+            if page > 1:
+                break
+
+    out_path = "playlists/lovefilmizle_2024_2026_dublaj.m3u"
     lines = ["#EXTM3U"]
 
     for item in entries:
@@ -222,7 +218,7 @@ def main():
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
-    print(f"Bitti! Toplam {len(entries)} film {out_path} dosyasına yazıldı.")
+    print(f"Bitti! Toplam {len(entries)} film {out_path} dosyasina yazildi.")
 
 
 if __name__ == "__main__":
