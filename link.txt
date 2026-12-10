@@ -1,3 +1,5 @@
 Hd online |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/HDOnline%C4%B0zle.m3u
 Film İzle |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/korku_15_mo.m3u
-Diziler|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/Diziler.m3u
+Sinama İzle|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/filmuygulama.m3u
+Diziler 1|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/diziuygulama.m3u
+Diziler 2|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/Diziler.m3u
