@@ -39,7 +39,7 @@ SKIP_PATHS = {
 
 
 def build_listing_url(page: int) -> str:
-    base_list = f"{BASE_URL}{TURKCE_DUBLaj_PATH.strip('/')}/"
+    base_list = f"{BASE_URL.rstrip('/')}/{TURKCE_DUBLaj_PATH.strip('/')}/"
     if page <= 1:
         return base_list
     return f"{base_list}page/{page}/"
