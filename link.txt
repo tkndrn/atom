@@ -3,4 +3,4 @@ Film İzle |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playli
 Sinama İzle|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/filmuygulama.m3u
 Diziler 1|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/diziuygulama.m3u
 Diziler 2|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/Diziler.m3u
-DiziYolu |https://tinyurl.com/24lt9aqs
+
