@@ -3,5 +3,5 @@ Film İzle |https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playli
 Sinama İzle|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/filmuygulama.m3u
 Diziler 1|https://raw.githubusercontent.com/kimbumuratyavuz/capcanli/refs/heads/main/diziuygulama.m3u
 Diziler 2|https://raw.githubusercontent.com/tkndrn/atom/refs/heads/main/playlists/Diziler.m3u
-İpTV 1|http://frido1.live:8080/get.php?username=HasanE6r7N&password=Ly4wUqz9&type=m3u_plus
+İTV 1|http://tgpro26.xyz:8080/get.php?username=Funda&password=bEDkjS7&output=ts
 
